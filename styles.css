@@ -288,3 +288,7 @@ input:focus, select:focus { border-color: var(--accent); background: #fff; }
 
 .rates-retry { display: block; margin: 12px auto 0; padding: 10px 20px; }
 .rates-retry[hidden] { display: none; }
+
+.sync-or { margin: 14px 0 10px; }
+.sync-actions { grid-template-columns: 1fr 1fr; }
+.sync-error { color: var(--expense); }

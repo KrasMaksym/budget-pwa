@@ -3,12 +3,14 @@
 /* Service worker: офлайн-оболонка апки.
    API НБП (api.nbp.pl) НЕ кешуємо тут — курси кешує сама апка в localStorage. */
 
-const CACHE = 'budget-pwa-v3';
+const CACHE = 'budget-pwa-v5';
 const SHELL = [
   './',
   'index.html',
   'styles.css',
   'app.js',
+  'sync.js',
+  'firebase-config.js',
   'manifest.webmanifest',
   'icons/icon-192.png',
   'icons/icon-512.png',

@@ -51,13 +51,19 @@ function loadData() {
     if (raw) {
       const parsed = JSON.parse(raw);
       if (parsed && Array.isArray(parsed.transactions)) {
-        return { transactions: parsed.transactions, settings: parsed.settings || { limit: null } };
+        return { transactions: parsed.transactions, settings: parsed.settings || { limit: null },
+          deleted: Array.isArray(parsed.deleted) ? parsed.deleted : [] };
       }
     }
   } catch (e) { /* пошкоджені дані — починаємо з порожнього */ }
-  return { transactions: [], settings: { limit: null } };
+  return { transactions: [], settings: { limit: null }, deleted: [] };
 }
-function saveData() { localStorage.setItem(DATA_KEY, JSON.stringify(data)); }
+let syncSaveHook = null;
+function saveData() {
+  localStorage.setItem(DATA_KEY, JSON.stringify(data));
+  if (syncSaveHook) syncSaveHook();
+}
+function saveDataLocalOnly() { localStorage.setItem(DATA_KEY, JSON.stringify(data)); }
 function loadRates() {
   try {
     const raw = localStorage.getItem(RATES_KEY);
@@ -572,6 +578,7 @@ async function saveTx() {
     date,
     note,
     createdAt: Date.now(),
+    updatedAt: Date.now(),
   };
   if (txState.editingId) {
     const idx = data.transactions.findIndex((t) => t.id === txState.editingId);
@@ -590,6 +597,10 @@ async function saveTx() {
 function deleteTx() {
   if (!txState.editingId) return;
   data.transactions = data.transactions.filter((t) => t.id !== txState.editingId);
+  // «Надгробок» видалення: без нього синхронізація воскресить запис
+  // зі старої копії на іншому пристрої при обʼєднанні.
+  data.deleted = (data.deleted || []).filter((d) => d.id !== txState.editingId);
+  data.deleted.push({ id: txState.editingId, deletedAt: Date.now() });
   saveData();
   closeSheet('tx-sheet');
   renderBudget();
@@ -653,11 +664,22 @@ function importJson(file) {
         t && (t.type === 'income' || t.type === 'expense') &&
         Number.isFinite(t.amount) && Number.isFinite(t.amountPln) &&
         typeof t.date === 'string' && CURRENCIES[t.currency]);
+      const importedIds = new Set(valid.map((t) => t.id));
+      const tombstones = new Map();
+      for (const d of [...(data.deleted || []), ...(Array.isArray(imported.deleted) ? imported.deleted : [])]) {
+        if (d && d.id && !importedIds.has(d.id)) tombstones.set(d.id, d);
+      }
+      // Записи, яких немає в імпорті, вважаємо видаленими, інакше
+      // синхронізація поверне їх із хмари.
+      for (const t of data.transactions) {
+        if (!importedIds.has(t.id)) tombstones.set(t.id, { id: t.id, deletedAt: Date.now() });
+      }
       data = {
         transactions: valid,
         settings: imported.settings && typeof imported.settings === 'object'
           ? { limit: Number.isFinite(imported.settings.limit) ? imported.settings.limit : null }
           : { limit: null },
+        deleted: [...tombstones.values()],
       };
       saveData();
       renderBudget();
@@ -753,3 +775,20 @@ function init() {
 }
 
 document.addEventListener('DOMContentLoaded', init);
+
+/* ===== Міст для sync.js (Firebase-синхронізація) ===== */
+window.BudgetApp = {
+  getData: () => data,
+  replaceData: (next) => {
+    data = {
+      transactions: Array.isArray(next.transactions) ? next.transactions : [],
+      settings: next.settings && typeof next.settings === 'object'
+        ? { limit: Number.isFinite(next.settings.limit) ? next.settings.limit : null }
+        : { limit: null },
+      deleted: Array.isArray(next.deleted) ? next.deleted : [],
+    };
+    saveDataLocalOnly();
+    renderBudget();
+  },
+  onLocalSave: (fn) => { syncSaveHook = fn; },
+};

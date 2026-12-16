@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=3">
+  <link rel="stylesheet" href="styles.css?v=5">
 </head>
 <body>
   <div class="app">
@@ -205,8 +205,39 @@
       <p class="hint">Залиш поле порожнім, щоб прибрати ліміт.</p>
       <button id="settings-save" class="primary-btn" type="button">Зберегти ліміт</button>
 
+      <h3 class="settings-subtitle">Акаунт і синхронізація</h3>
+      <p class="hint">Увійди, щоб дані синхронізувалися між телефоном і компʼютером і не губилися разом із пристроєм. Без входу все працює як раніше, тільки на цьому пристрої.</p>
+      <div id="sync-signed-out">
+        <button id="sync-google" class="primary-btn" type="button">Увійти через Google</button>
+        <p class="hint sync-or">або за email і паролем (надійніше в застосунку на iPhone):</p>
+        <label class="field">
+          <span>Email</span>
+          <input id="sync-email" type="email" autocomplete="email" placeholder="you@example.com">
+        </label>
+        <label class="field">
+          <span>Пароль</span>
+          <input id="sync-password" type="password" autocomplete="current-password" placeholder="Щонайменше 6 символів">
+        </label>
+        <div class="settings-actions sync-actions">
+          <button id="sync-email-login" class="secondary-btn" type="button">Увійти</button>
+          <button id="sync-email-register" class="secondary-btn" type="button">Створити акаунт</button>
+        </div>
+      </div>
+      <div id="sync-signed-in" hidden>
+        <p class="hint">Ти ввійшов як <b id="sync-user-email"></b></p>
+        <label class="field">
+          <span>Пароль для входу з телефона</span>
+          <input id="sync-new-password" type="password" autocomplete="new-password" placeholder="Щонайменше 6 символів">
+        </label>
+        <div class="settings-actions sync-actions">
+          <button id="sync-set-password" class="secondary-btn" type="button">Встановити пароль</button>
+          <button id="sync-sign-out" class="secondary-btn" type="button">Вийти</button>
+        </div>
+      </div>
+      <div id="sync-status" class="preview" aria-live="polite"></div>
+
       <h3 class="settings-subtitle">Резервна копія</h3>
-      <p class="hint">Дані зберігаються тільки на цьому пристрої. Час від часу роби резервну копію.</p>
+      <p class="hint">Локальна копія даних є на цьому пристрої, а після входу — ще й у хмарі. Резервну копію час від часу все одно варто робити.</p>
       <div class="settings-actions">
         <button id="export-json" class="secondary-btn" type="button">Експорт JSON</button>
         <button id="import-json-btn" class="secondary-btn" type="button">Імпорт JSON</button>
@@ -217,6 +248,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=3"></script>
+  <script src="app.js?v=5"></script>
+  <script type="module" src="sync.js?v=5"></script>
 </body>
 </html>
