@@ -3,7 +3,7 @@
 /* Service worker: офлайн-оболонка апки.
    API НБП (api.nbp.pl) НЕ кешуємо тут — курси кешує сама апка в localStorage. */
 
-const CACHE = 'budget-pwa-v1';
+const CACHE = 'budget-pwa-v2';
 const SHELL = [
   './',
   'index.html',
