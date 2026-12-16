@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Бюджет</title>
+  <meta name="description" content="Відслідковування бюджету у злотих із конвертацією гривні, євро та долара за курсом НБП.">
+  <meta name="theme-color" content="#0b3b39">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Бюджет">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app">
+    <main>
+      <!-- ===== Бюджет ===== -->
+      <section id="view-budget" class="view active" aria-label="Бюджет">
+        <header class="topbar">
+          <div>
+            <h1>Бюджет</h1>
+            <p class="subtitle">Основна валюта — злотий</p>
+          </div>
+          <button id="open-settings" class="icon-btn" type="button" aria-label="Налаштування" title="Налаштування">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06A1.7 1.7 0 0 0 15 19.4a1.7 1.7 0 0 0-1 1.55V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 9 19.4a1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.55-1H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.6 9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.7 1.7 0 0 0 9 4.6a1.7 1.7 0 0 0 1-1.55V3a2 2 0 1 1 4 0v.09c.24.72.86 1.3 1.55 1.51.6.18 1.25.06 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.7 1.7 0 0 0 19.4 9c.22.69.8 1.31 1.51 1.55H21a2 2 0 1 1 0 4h-.09c-.72.24-1.3.86-1.51 1.55Z"/></svg>
+          </button>
+        </header>
+
+        <div class="month-nav">
+          <button id="month-prev" class="month-btn" type="button" aria-label="Попередній місяць">‹</button>
+          <div id="month-label" class="month-label">—</div>
+          <button id="month-next" class="month-btn" type="button" aria-label="Наступний місяць">›</button>
+        </div>
+
+        <div class="hero card">
+          <div class="hero-label">Баланс місяця</div>
+          <div id="hero-balance" class="hero-balance">0,00 zł</div>
+          <div class="hero-row">
+            <div class="hero-stat">
+              <span class="hero-stat-label">↑ Доходи</span>
+              <span id="hero-income" class="hero-stat-value income">0,00 zł</span>
+            </div>
+            <div class="hero-stat">
+              <span class="hero-stat-label">↓ Витрати</span>
+              <span id="hero-expense" class="hero-stat-value expense">0,00 zł</span>
+            </div>
+          </div>
+          <div id="limit-block" class="limit-block" hidden>
+            <div class="limit-head">
+              <span>Місячний ліміт витрат</span>
+              <span id="limit-numbers"></span>
+            </div>
+            <div class="progress" role="progressbar" aria-label="Використання місячного ліміту">
+              <div id="limit-bar" class="progress-bar"></div>
+            </div>
+            <div id="limit-hint" class="limit-hint"></div>
+          </div>
+        </div>
+
+        <section class="card" aria-label="Витрати за категоріями">
+          <h2>Куди пішли гроші</h2>
+          <div id="categories"></div>
+        </section>
+
+        <section class="card" aria-label="Витрати за 6 місяців">
+          <h2>Витрати за 6 місяців</h2>
+          <div id="six-months" class="bars"></div>
+        </section>
+
+        <section class="card" aria-label="Операції місяця">
+          <h2>Операції</h2>
+          <div id="transactions"></div>
+        </section>
+      </section>
+
+      <!-- ===== Курси ===== -->
+      <section id="view-rates" class="view" aria-label="Курси валют">
+        <header class="topbar">
+          <div>
+            <h1>Курси</h1>
+            <p class="subtitle">Офіційний курс НБП, таблиця A</p>
+          </div>
+        </header>
+
+        <div id="rate-currency-chips" class="chips" role="tablist" aria-label="Валюта"></div>
+
+        <div class="hero card">
+          <div id="rate-hero-label" class="hero-label">—</div>
+          <div id="rate-hero-value" class="hero-balance">—</div>
+          <div id="rate-hero-change" class="rate-change"></div>
+          <div id="rate-hero-date" class="rate-date"></div>
+        </div>
+
+        <section class="card" aria-label="Графік курсу">
+          <div class="card-head">
+            <h2>Динаміка</h2>
+            <div id="rate-period-chips" class="chips small"></div>
+          </div>
+          <div id="rate-chart"></div>
+          <div id="rate-stats" class="rate-stats"></div>
+        </section>
+
+        <section aria-label="Усі валюти">
+          <div id="rate-cards" class="rate-cards"></div>
+        </section>
+
+        <section class="card" aria-label="Конвертер валют">
+          <h2>Конвертер</h2>
+          <div class="converter-row">
+            <input id="conv-amount" type="text" inputmode="decimal" value="100" aria-label="Сума для конвертації">
+            <select id="conv-from" aria-label="Валюта суми">
+              <option value="PLN">zł PLN</option>
+              <option value="UAH" selected>₴ UAH</option>
+              <option value="EUR">€ EUR</option>
+              <option value="USD">$ USD</option>
+            </select>
+          </div>
+          <div id="conv-results" class="conv-results"></div>
+        </section>
+        <p id="rates-note" class="footnote"></p>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="Основна навігація">
+      <button id="nav-budget" class="nav-btn active" type="button">
+        <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/><path d="M9.5 21v-6h5v6"/></svg>
+        <span>Бюджет</span>
+      </button>
+      <button id="nav-add" class="nav-add" type="button" aria-label="Додати запис">+</button>
+      <button id="nav-rates" class="nav-btn" type="button">
+        <svg viewBox="0 0 24 24" width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17.5 8.5 11l4 3.5L21 6"/><path d="M14.5 6H21v6.5"/></svg>
+        <span>Курси</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ===== Форма запису ===== -->
+  <div id="tx-sheet" class="sheet-backdrop" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="tx-title">
+      <div class="sheet-grab"></div>
+      <div class="sheet-head">
+        <h2 id="tx-title">Новий запис</h2>
+        <button class="icon-btn sheet-close" type="button" data-close="tx-sheet" aria-label="Закрити">✕</button>
+      </div>
+
+      <div class="segmented" role="tablist" aria-label="Тип запису">
+        <button id="tx-type-expense" type="button" class="segment active">Витрата</button>
+        <button id="tx-type-income" type="button" class="segment">Дохід</button>
+      </div>
+
+      <label class="field">
+        <span>Сума</span>
+        <div class="amount-row">
+          <input id="tx-amount" type="text" inputmode="decimal" placeholder="0,00" autocomplete="off">
+          <select id="tx-currency" aria-label="Валюта">
+            <option value="PLN">zł PLN</option>
+            <option value="UAH">₴ UAH</option>
+            <option value="EUR">€ EUR</option>
+            <option value="USD">$ USD</option>
+          </select>
+        </div>
+      </label>
+      <div id="tx-preview" class="preview" aria-live="polite"></div>
+
+      <div class="field">
+        <span>Категорія</span>
+        <div id="tx-categories" class="category-grid"></div>
+      </div>
+
+      <label class="field">
+        <span>Дата</span>
+        <input id="tx-date" type="date">
+      </label>
+
+      <label class="field">
+        <span>Нотатка</span>
+        <input id="tx-note" type="text" placeholder="Наприклад: Biedronka" autocomplete="off">
+      </label>
+
+      <div id="tx-error" class="form-error" role="alert" hidden></div>
+
+      <button id="tx-save" class="primary-btn" type="button">Зберегти</button>
+      <button id="tx-delete" class="danger-btn" type="button" hidden>Видалити запис</button>
+    </div>
+  </div>
+
+  <!-- ===== Налаштування ===== -->
+  <div id="settings-sheet" class="sheet-backdrop" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="sheet-grab"></div>
+      <div class="sheet-head">
+        <h2 id="settings-title">Налаштування</h2>
+        <button class="icon-btn sheet-close" type="button" data-close="settings-sheet" aria-label="Закрити">✕</button>
+      </div>
+
+      <label class="field">
+        <span>Місячний ліміт витрат, zł</span>
+        <input id="settings-limit" type="text" inputmode="decimal" placeholder="Наприклад: 2500" autocomplete="off">
+      </label>
+      <p class="hint">Залиш поле порожнім, щоб прибрати ліміт.</p>
+      <button id="settings-save" class="primary-btn" type="button">Зберегти ліміт</button>
+
+      <h3 class="settings-subtitle">Резервна копія</h3>
+      <p class="hint">Дані зберігаються тільки на цьому пристрої. Час від часу роби резервну копію.</p>
+      <div class="settings-actions">
+        <button id="export-json" class="secondary-btn" type="button">Експорт JSON</button>
+        <button id="import-json-btn" class="secondary-btn" type="button">Імпорт JSON</button>
+        <input id="import-json-file" type="file" accept="application/json,.json" hidden>
+        <button id="export-csv" class="secondary-btn" type="button">Експорт CSV</button>
+      </div>
+      <div id="settings-message" class="preview" aria-live="polite"></div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
