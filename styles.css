@@ -285,3 +285,6 @@ input:focus, select:focus { border-color: var(--accent); background: #fff; }
   .settings-actions { grid-template-columns: 1fr; }
   .rate-cards { grid-template-columns: repeat(3, 1fr); gap: 7px; }
 }
+
+.rates-retry { display: block; margin: 12px auto 0; padding: 10px 20px; }
+.rates-retry[hidden] { display: none; }

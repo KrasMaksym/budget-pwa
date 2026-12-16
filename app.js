@@ -166,12 +166,12 @@ async function getRate(code, dateIso) {
   return null;
 }
 
-/** Історія курсів для вкладки «Курси» (останні ~100 днів). */
+/** Історія курсів для вкладки «Курси» (останні ~3 місяці). */
 async function loadRateSeries() {
   let offline = false;
   await Promise.all(FOREIGN.map(async (code) => {
     try {
-      await fetchNbpRange(code, addDays(todayIso(), -100), todayIso());
+      await fetchNbpRange(code, addDays(todayIso(), -92), todayIso()); // NBP: максимум 93 дні в одному запиті
     } catch (e) { offline = true; }
   }));
   ratesState.offline = offline;
@@ -334,8 +334,11 @@ function renderRates() {
     $('rate-hero-label').textContent = code + ' до злотого';
     $('rate-hero-value').textContent = '—';
     $('rate-hero-change').textContent = '';
-    $('rate-hero-date').textContent = 'Немає даних. Перевір зʼєднання з інтернетом.';
-    $('rate-chart').innerHTML = '<div class="empty">Графік недоступний офлайн без збережених курсів.</div>';
+    $('rate-hero-date').textContent = ratesState.loaded
+      ? 'Не вдалося завантажити курси. Перевір зʼєднання з інтернетом.'
+      : 'Завантажую курси НБП…';
+    $('rate-chart').innerHTML = '<div class="empty">' +
+      (ratesState.loaded ? 'Графік недоступний без збережених курсів.' : 'Завантаження…') + '</div>';
     $('rate-stats').innerHTML = '';
   } else {
     const disp = fmtRateDisplay(code, last.rate);
@@ -388,9 +391,12 @@ function renderRates() {
   });
 
   renderConverter();
-  $('rates-note').textContent = ratesState.offline
-    ? 'Немає зʼєднання — показано останні збережені курси НБП.'
-    : 'Джерело: Національний банк Польщі (api.nbp.pl), таблиця A.';
+  $('rates-note').textContent = !ratesState.loaded
+    ? 'Завантажую курси…'
+    : ratesState.offline
+      ? 'Не вдалося оновити курси — показано останні збережені дані НБП.'
+      : 'Джерело: Національний банк Польщі (api.nbp.pl), таблиця A.';
+  $('rates-retry').hidden = !(ratesState.loaded && ratesState.offline);
 }
 
 function renderRateChart(series) {
@@ -670,9 +676,9 @@ function showView(name) {
   $('nav-budget').classList.toggle('active', name === 'budget');
   $('nav-rates').classList.toggle('active', name === 'rates');
   window.scrollTo(0, 0);
-  if (name === 'rates' && !ratesState.loaded) {
+  if (name === 'rates') {
     renderRates();
-    loadRateSeries().then(renderRates);
+    if (!ratesState.loaded) loadRateSeries().then(renderRates);
   }
 }
 
@@ -721,6 +727,11 @@ function init() {
     el.addEventListener('click', (e) => { if (e.target === el) closeSheet(el.id); });
   });
 
+  $('rates-retry').addEventListener('click', () => {
+    ratesState.loaded = false;
+    renderRates();
+    loadRateSeries().then(renderRates);
+  });
   $('conv-amount').addEventListener('input', renderConverter);
   $('conv-from').addEventListener('change', renderConverter);
 
@@ -729,7 +740,14 @@ function init() {
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').catch(() => { /* PWA просто працюватиме без офлайн-оболонки */ });
+      navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' })
+        .catch(() => { /* PWA просто працюватиме без офлайн-оболонки */ });
+    });
+    let swReloaded = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (swReloaded) return;
+      swReloaded = true;
+      window.location.reload();
     });
   }
 }
