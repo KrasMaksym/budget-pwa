@@ -13,7 +13,7 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
   <div class="app">
@@ -216,7 +216,7 @@
         </label>
         <label class="field">
           <span>Пароль</span>
-          <input id="sync-password" type="password" autocomplete="current-password" placeholder="Щонайменше 6 символів">
+          <input id="sync-password" type="password" autocomplete="current-password" placeholder="Латинські літери й цифри, від 8 символів">
         </label>
         <div class="settings-actions sync-actions">
           <button id="sync-email-login" class="secondary-btn" type="button">Увійти</button>
@@ -226,11 +226,20 @@
       <div id="sync-signed-in" hidden>
         <p class="hint">Ти ввійшов як <b id="sync-user-email"></b></p>
         <label class="field">
-          <span>Пароль для входу з телефона</span>
-          <input id="sync-new-password" type="password" autocomplete="new-password" placeholder="Щонайменше 6 символів">
+          <span>Поточний пароль</span>
+          <input id="sync-current-password" type="password" autocomplete="current-password" placeholder="Якщо міняєш пароль з телефона">
         </label>
+        <label class="field">
+          <span>Новий пароль</span>
+          <input id="sync-new-password" type="password" autocomplete="new-password" placeholder="Латинські літери й цифри, від 8 символів">
+        </label>
+        <label class="field">
+          <span>Повтори новий пароль</span>
+          <input id="sync-repeat-password" type="password" autocomplete="new-password" placeholder="Ще раз той самий пароль">
+        </label>
+        <p class="hint">Тільки латинські літери, цифри та символи, без пробілів. Якщо входив через Google на компʼютері, поточний пароль можна не вводити.</p>
         <div class="settings-actions sync-actions">
-          <button id="sync-set-password" class="secondary-btn" type="button">Встановити пароль</button>
+          <button id="sync-set-password" class="secondary-btn" type="button">Змінити пароль</button>
           <button id="sync-sign-out" class="secondary-btn" type="button">Вийти</button>
         </div>
       </div>
@@ -248,7 +257,7 @@
     </div>
   </div>
 
-  <script src="app.js?v=5"></script>
-  <script type="module" src="sync.js?v=5"></script>
+  <script src="app.js?v=6"></script>
+  <script type="module" src="sync.js?v=6"></script>
 </body>
 </html>

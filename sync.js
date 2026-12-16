@@ -8,6 +8,7 @@ import {
   getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult,
   signInWithEmailAndPassword, createUserWithEmailAndPassword,
   EmailAuthProvider, linkWithCredential, onAuthStateChanged, signOut,
+  updatePassword, reauthenticateWithCredential, reauthenticateWithPopup,
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
@@ -177,11 +178,12 @@ function authErrorText(e) {
     return 'Неправильний email або пароль.';
   }
   if (code.includes('email-already-in-use')) return 'Цей email уже зареєстровано — натисни «Увійти».';
-  if (code.includes('weak-password')) return 'Пароль закороткий, треба щонайменше 6 символів.';
+  if (code.includes('weak-password')) return 'Пароль закороткий, треба щонайменше 8 символів.';
   if (code.includes('invalid-email')) return 'Email виглядає неправильно.';
   if (code.includes('popup-closed') || code.includes('cancelled')) return 'Вхід скасовано.';
   if (code.includes('network')) return 'Немає зʼєднання з інтернетом.';
   if (code.includes('provider-already-linked')) return 'Пароль для цього акаунта вже встановлено.';
+  if (code.includes('requires-recent-login')) return 'Для зміни пароля треба підтвердити вхід: введи поточний пароль або вийди й увійди знову.';
   if (code.includes('credential-already-in-use')) return 'Цей email уже привʼязано до іншого акаунта.';
   return 'Не вдалося ввійти. Спробуй ще раз або увійди за email і паролем.';
 }
@@ -189,6 +191,24 @@ function authErrorText(e) {
 function isStandalone() {
   return window.navigator.standalone === true ||
     window.matchMedia('(display-mode: standalone)').matches;
+}
+
+/** Валідація нового пароля. Повертає текст помилки або null, якщо все добре. */
+function validateNewPassword(password, repeat) {
+  if (!password) return 'Введи новий пароль.';
+  if (/[\u0400-\u04FF]/.test(password)) {
+    return 'Пароль містить кирилицю — схоже, не перемкнув розкладку клавіатури. Використовуй латинські літери.';
+  }
+  if (/\s/.test(password)) return 'Пароль не має містити пробілів.';
+  if (!/^[\x21-\x7E]+$/.test(password)) {
+    return 'Пароль може містити тільки латинські літери, цифри та символи на кшталт ! ? . _ -';
+  }
+  if (password.length < 8) return 'Пароль закороткий, треба щонайменше 8 символів.';
+  if (password.length > 64) return 'Пароль задовгий, максимум 64 символи.';
+  if (!/[A-Za-z]/.test(password)) return 'Додай у пароль хоча б одну латинську літеру.';
+  if (!/[0-9]/.test(password)) return 'Додай у пароль хоча б одну цифру.';
+  if (repeat !== undefined && password !== repeat) return 'Паролі не збігаються. Перевір обидва поля.';
+  return null;
 }
 
 function initSync() {
@@ -231,6 +251,12 @@ function initSync() {
     password: $('sync-password').value,
   });
 
+  $('sync-password').addEventListener('input', (e) => {
+    if (/[\u0400-\u04FF]/.test(e.target.value)) {
+      setStatus('Увага: у паролі кирилиця — перевір розкладку клавіатури.', true);
+    }
+  });
+
   $('sync-email-login').addEventListener('click', async () => {
     const { email, password } = emailPassword();
     if (!email || !password) return setStatus('Введи email і пароль.', true);
@@ -242,6 +268,8 @@ function initSync() {
   $('sync-email-register').addEventListener('click', async () => {
     const { email, password } = emailPassword();
     if (!email || !password) return setStatus('Введи email і пароль.', true);
+    const problem = validateNewPassword(password);
+    if (problem) return setStatus(problem, true);
     if (!window.confirm('Створити новий акаунт? Якщо ти вже входив через Google на компʼютері, не створюй окремий акаунт тут — дані розійдуться. Натомість встанови пароль у налаштуваннях на компʼютері й увійди тут кнопкою «Увійти».')) return;
     try {
       await createUserWithEmailAndPassword(auth, email, password);
@@ -249,13 +277,39 @@ function initSync() {
   });
 
   $('sync-set-password').addEventListener('click', async () => {
-    const password = $('sync-new-password').value;
     if (!user || !user.email) return;
-    if (!password || password.length < 6) return setStatus('Пароль має бути щонайменше 6 символів.', true);
+    const current = $('sync-current-password').value;
+    const password = $('sync-new-password').value;
+    const repeat = $('sync-repeat-password').value;
+    const problem = validateNewPassword(password, repeat);
+    if (problem) return setStatus(problem, true);
+    if (current && current === password) return setStatus('Новий пароль збігається з поточним.', true);
+
+    const hasPasswordProvider = user.providerData.some((p) => p.providerId === 'password');
+    const hasGoogleProvider = user.providerData.some((p) => p.providerId === 'google.com');
     try {
-      await linkWithCredential(user, EmailAuthProvider.credential(user.email, password));
+      if (!hasPasswordProvider) {
+        await linkWithCredential(user, EmailAuthProvider.credential(user.email, password));
+      } else {
+        if (current) {
+          await reauthenticateWithCredential(
+            user, EmailAuthProvider.credential(user.email, current));
+        }
+        try {
+          await updatePassword(user, password);
+        } catch (e) {
+          if (e && e.code && e.code.includes('requires-recent-login') && hasGoogleProvider && !current) {
+            await reauthenticateWithPopup(user, new GoogleAuthProvider());
+            await updatePassword(user, password);
+          } else {
+            throw e;
+          }
+        }
+      }
+      $('sync-current-password').value = '';
       $('sync-new-password').value = '';
-      setStatus('Пароль встановлено. Тепер на телефоні можна ввійти за email ' + user.email + ' і цим паролем.');
+      $('sync-repeat-password').value = '';
+      setStatus('Пароль змінено. На інших пристроях наступного разу входь уже з новим паролем; там, де ти вже ввійшов, вхід збережеться.');
     } catch (e) { setStatus(authErrorText(e), true); }
   });
 
